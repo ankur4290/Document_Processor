@@ -33,9 +33,19 @@ export default function DocView() {
             wsock = new WebSocket(`ws://localhost:8000/ws/progress/${id}`);
             wsock.onmessage = (ev) => {
                 const parsed = JSON.parse(ev.data);
-                setProg(parsed.progress || 0);
-                setObj((old: any) => ({ ...old, status: parsed.status }));
-                if (['Completed', 'Failed'].includes(parsed.status)) {
+                
+                let p = 0;
+                let s = 'processing';
+                
+                if (parsed.event === 'job_started') p = 10;
+                else if (parsed.event === 'parsing_done') p = 50;
+                else if (parsed.event === 'extraction_done') p = 80;
+                else if (parsed.event === 'job_completed') { p = 100; s = 'completed'; }
+                else if (parsed.event === 'job_failed') { p = 0; s = 'failed'; }
+                
+                setProg(p);
+                setObj((old: any) => ({ ...old, status: s }));
+                if (['completed', 'failed'].includes(s)) {
                     loadIt(); 
                 }
             };
