@@ -1,50 +1,95 @@
 # Async Document Processor
 
-A full-stack, event-driven application that asynchronously processes, summarizes, and extracts insights from uploaded documents using a robust real-time architecture.
+This project is a simple full-stack application where users can upload documents and track their processing status.
+
+The main goal of this project was to build an asynchronous workflow using FastAPI, Celery, Redis and React.
 
 ## Features
-- **Real-Time Progress Tracking**: Uses WebSockets to stream granular processing progress directly to a responsive React frontend.
-- **Asynchronous Background Workers**: Offloads heavy text-extraction and NLP algorithms to Celery workers backed by Redis.
-- **Intelligent Text Analytics**: Implements a highly efficient, dependency-free *TextRank-lite* extractive summarization algorithm and acronym-targeted keyword generation.
-- **Persistent Storage**: Utilizes PostgreSQL to reliably maintain document metadata, extraction outputs, and processing queue states.
-- **Modern UI**: A sleek, dark-themed glassmorphism frontend built natively with React and Vite.
 
-## Technology Stack
-- **Backend API**: FastAPI, SQLAlchemy, PostgreSQL, Python WebSockets
-- **Background Engine**: Celery, Redis, PyPDF2
-- **Frontend**: React, Vite, React Router DOM
+* Upload one or more documents
+* Background processing using Celery workers
+* Track job status (Queued, Processing, Completed, Failed)
+* View processed output
+* Edit and finalize results
+* Retry failed jobs
+* Export data as JSON and CSV
 
-## Local Setup & Installation
+## Tech Stack
 
-### 1. Database & Cache Services
-Ensure you have a local **PostgreSQL** instance running and create a database named `docprocessor`. 
-For the message broker, spin up a local **Redis** instance (easily done via Docker):
-```bash
+### Backend
+
+* FastAPI
+* PostgreSQL
+* Celery
+* Redis
+
+### Frontend
+
+* React (TypeScript)
+
+## How to Run
+
+### 1. Start Redis
+
+Using Docker:
+
+```
 docker run -p 6379:6379 -d redis
 ```
 
-### 2. Backend Initialization
-Open a terminal in the `backend/` directory, install the Python environment dependencies, and start the main FastAPI server:
-```bash
+### 2. Backend
+
+```
 cd backend
-pip install fastapi uvicorn sqlalchemy psycopg2 celery redis PyPDF2 python-multipart
+pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
-### 3. Background Celery Worker
-Open a *second* terminal in the `backend/` directory to launch the background worker that handles the actual PDF cracking. 
-*(Note: `--pool=solo` is utilized for Windows compatibility to bypass multi-processing fork constraints).*
-```bash
+### 3. Celery Worker
+
+Open another terminal:
+
+```
 cd backend
-python -m celery -A worker.celery_app worker --pool=solo --loglevel=info
+python -m celery -A worker worker --pool=solo --loglevel=info
 ```
 
-### 4. Frontend Application
-Open a *third* terminal in the `frontend/` directory, install the Node dependencies, and start the Vite development server:
-```bash
+### 4. Frontend
+
+```
 cd frontend
 npm install
 npm run dev
 ```
 
-Visit `http://localhost:5173/` in your browser to interact with the dashboard, upload PDF files, and watch the real-time text extraction pipeline in action!
+Open in browser:
+http://localhost:5173
+
+## How It Works
+
+1. User uploads a document
+2. A job is created and stored in the database
+3. Celery worker picks up the job and processes it in background
+4. Redis is used to send progress updates
+5. Frontend shows live status updates
+6. User can review, edit and finalize the result
+7. Final data can be exported
+
+## Notes
+
+* Processing logic is simple and partly mocked
+* Focus was on async workflow and system design
+* Redis is used for both Celery and progress updates
+
+## Limitations
+
+* No authentication implemented
+* File storage is local
+* Not optimized for very large files
+
+## Future Improvements
+
+* Add authentication
+* Improve UI/UX
+* Better handling of large files
+* Add cancellation support
